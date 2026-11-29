@@ -7,6 +7,9 @@ The main row holds the controls most visitors need: search, year, sort, and
 reset. Everything else (topics, centers, a custom date range, and the
 historical records dated before 1958) sits in a collapsed "More filters" section.
 
+Below the results and pagination, a collapsed Easter Egg (views/easter_egg.py)
+shows two NASA images that look like faces. It ignores every filter.
+
 Only one date filter is ever active:
 
 * Year (default): a dropdown of years (1958 to today) that actually contain
@@ -25,6 +28,7 @@ import streamlit as st
 import data_access
 from styles import page_header
 from views.components import render_image_grid, render_pagination
+from views.easter_egg import render_easter_egg
 
 MODE_YEAR = "By year"
 MODE_RANGE = "Date range"
@@ -266,6 +270,13 @@ def render(gallery_page=None):
         st.page_link(gallery_page, label="Planet images? Open the Planet Gallery",
                      icon=":material/public:")
 
+    render_results()
+    # Hidden bonus below the results and pagination, whatever the filters or page.
+    render_easter_egg()
+
+
+def render_results():
+    """Filters, result count, image grid, and pagination."""
     filters = render_filters()
     sort = st.session_state.filter_sort
 

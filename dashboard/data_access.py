@@ -216,6 +216,17 @@ def search_images(search_text="", topics=(), centers=(), start_date=None, end_da
     return run_query(sql, params)
 
 
+@st.cache_data(ttl=3600, show_spinner=False)
+def get_images_by_id(source_ids):
+    """Fetch specific Image Library records by NASA ID (used by the Archive Search Easter Egg)."""
+    sql = f"""
+        SELECT r.source_id, r.date, r.title, r.image_url, r.page_url
+        FROM nasa_records AS r
+        WHERE {SCOPE_SQL} AND r.source_id = ANY(:ids)
+    """
+    return run_query(sql, {"ids": list(source_ids)})
+
+
 # NASA began operations on October 1, 1958. The Simple Search timeline starts in
 # that year; older material stays reachable through the Historical Archive filters.
 NASA_FIRST_YEAR = 1958

@@ -197,6 +197,37 @@ h2.insight-title {{ color: {NAVY}; font-size: 1.65rem; font-weight: 700; line-he
 .result-count .range {{ color: {ACCENT_STRONG}; font-weight: 600; }}
 .result-count .showing {{ color: {MUTED}; font-size: 0.88rem; margin-left: auto; }}
 
+/* Archive Search Easter Egg: a quiet, collapsed bonus below the pagination. */
+.st-key-easter_egg {{ margin-top: 2.2rem; }}
+.egg-teaser {{ color: {MUTED}; font-size: 0.82rem; text-align: center; margin-bottom: 0.35rem; }}
+.st-key-easter_egg [data-testid="stExpander"] details {{
+    border: 1px dashed rgba(216,186,131,0.9); border-radius: 14px; background: #FBF8F2;
+}}
+.st-key-easter_egg [data-testid="stExpander"] summary p {{ color: {NAVY}; font-weight: 600; }}
+.egg-intro {{ color: {MUTED}; font-size: 0.92rem; margin: -0.2rem 0 0.4rem 0; }}
+[class*="st-key-egg_card_"] {{ background: #FFFFFF; border-color: #D9E5EE !important;
+                               box-shadow: 0 4px 16px rgba(23,50,77,0.05); }}
+/* Let both story cards fill their (equal-height) columns. */
+[data-testid="stLayoutWrapper"]:has(> [class*="st-key-egg_card_"]) {{ flex: 1 1 auto; }}
+.egg-photos {{ display: grid; gap: 0.5rem; }}
+.egg-photos.n2 {{ grid-template-columns: 1fr 1fr; }}
+.egg-photos figure {{ margin: 0; }}
+/* Two square photos or one 2:1 photo: the photo row has the same height in both cards. */
+.thumb.egg {{ aspect-ratio: 1 / 1; max-height: 260px; background: #0E2540; }}
+.egg-photos.n1 .thumb.egg {{ aspect-ratio: 2 / 1; }}
+.egg-photos figcaption {{ color: {MUTED}; font-size: 0.76rem; font-weight: 600; text-align: center;
+                          margin-top: 0.25rem; }}
+.egg-title {{ color: {NAVY}; font-size: 1.12rem; font-weight: 700; margin: 0.6rem 0 0.25rem 0; }}
+.egg-hook {{ color: {NAVY}; font-size: 0.95rem; line-height: 1.5; margin: 0 0 0.35rem 0; }}
+.egg-why {{ color: {NAVY}; font-size: 0.9rem; line-height: 1.5; margin: 0 0 0.5rem 0;
+            background: #EEF6FC; border-left: 3px solid {GOLD}; border-radius: 6px; padding: 0.45rem 0.65rem; }}
+.egg-meta {{ color: {MUTED}; font-size: 0.78rem; line-height: 1.45; }}
+.egg-meta a, .egg-source a {{ color: {ACCENT_STRONG}; font-weight: 600; text-decoration: none; }}
+.egg-meta a:hover, .egg-source a:hover {{ text-decoration: underline; }}
+.egg-source {{ font-size: 0.86rem; margin-top: 0.3rem; }}
+.egg-missing {{ color: {MUTED}; font-size: 0.9rem; padding: 1rem; text-align: center;
+                border: 1px dashed #D9E5EE; border-radius: 10px; }}
+
 /* Data-pipeline steps on the Home page. */
 .pipeline {{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; margin: 0.3rem 0 1rem 0; }}
 .pipeline .step {{ background: #DCECF7; color: {NAVY}; border: 1px solid #BFD9EC;
