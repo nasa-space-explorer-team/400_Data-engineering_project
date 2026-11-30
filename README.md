@@ -1,393 +1,225 @@
 # 🚀 NASA Space Explorer
 
-### An End-to-End Data Engineering Pipeline for NASA Astronomy Data
+An end-to-end data engineering project that collects, processes, stores, and explores NASA astronomy media metadata.
 
-**Northwestern University | MS in Machine Learning & Data Science**  
-**Course:** Topics in Data Engineering  
-**Project Type:** Final Group Project  
-**Status:** In Development
+**Final group project · Topics in Data Engineering · MS in Machine Learning & Data Science · Northwestern University**
 
----
+**Dashboard:** [NASA Space Explorer](https://nasa-explorer-mlds.streamlit.app/)
 
-## 1. Project Overview
+## Overview
 
-NASA Space Explorer is an end-to-end data engineering project that collects, processes, validates, stores, and visualizes publicly available NASA astronomy data.
+NASA Space Explorer combines data engineering, database management, workflow automation, exploratory data analysis (EDA), and interactive visualization. The project uses metadata from NASA's public APIs to build a reproducible pipeline and a user-facing dashboard.
 
-The project integrates two NASA data sources:
+| Data source | Purpose |
+| --- | --- |
+| NASA Astronomy Picture of the Day (APOD) | Featured astronomy media, descriptions, dates, and credits |
+| NASA Image & Video Library | Searchable image metadata, titles, dates, NASA identifiers, image links, and keywords |
 
-1. **NASA Astronomy Picture of the Day (APOD)**
-2. **NASA Image and Video Library**
+The project collects metadata and image URLs, rather than downloading the full-resolution media archive.
 
-Our goal is to build a reproducible data pipeline and provide an interactive interface that allows users to explore astronomy images, historical records, and related information.
+### Project objectives
 
-The project emphasizes data ingestion, data quality, SQL-based data manipulation, workflow orchestration, reproducible infrastructure, and interactive visualization.
+- Collect NASA media metadata through API integration.
+- Standardize and validate data for consistent downstream use.
+- Store and query structured records in PostgreSQL.
+- Coordinate repeatable pipeline tasks using Apache Airflow and Docker.
+- Analyze patterns and data quality through EDA.
+- Present results through an interactive Streamlit dashboard.
 
-## 2. Project Objectives
+## Architecture and workflow
 
-- **API Ingestion:** Retrieve astronomy data from NASA APIs.
-- **Data Processing:** Parse JSON responses and standardize records.
-- **Data Quality:** Identify missing values, duplicates, and invalid records.
-- **SQL Database:** Store structured NASA records and support querying.
-- **Workflow Orchestration:** Build a Directed Acyclic Graph (DAG) using Apache Airflow.
-- **Reproducible Infrastructure:** Use GitHub, Conda, and Docker.
-- **Exploratory Data Analysis:** Analyze data distributions, quality, and historical trends.
-- **Interactive Visualization:** Build a Streamlit dashboard for exploring NASA data.
-
-## 3. Data Sources
-
-### NASA Astronomy Picture of the Day (APOD)
-
-The APOD service provides astronomy-related images and explanations.
-
-**API Endpoint:**  
-https://science.nasa.gov/wp-json/wp/v2/apod-basic
-
-Potential data attributes include publication date, title, description, and media information. The exact fields will be verified against the API response during implementation.
-
-### NASA Image and Video Library
-
-The NASA Image and Video Library provides access to publicly available NASA media and metadata.
-
-**API Base URL:**  
-https://images-api.nasa.gov
-
-The project will use the search API to retrieve image and video metadata, including titles, descriptions, media types, and available asset information.
-
-**API documentation:**  
-https://images.nasa.gov/docs/images.nasa.gov_api_docs.pdf
-
-## 4. System Architecture
-
-The planned data pipeline follows the Extract, Transform, Validate, and Load approach.
-
-```text
-NASA APOD API             NASA Image & Video Library API
-      |                               |
-      v                               v
-  API Ingestion                 API Ingestion
-      |                               |
-      +---------------+---------------+
-                      |
-                      v
-            JSON Parsing
-                      |
-                      v
-        Data Normalization & Cleaning
-                      |
-                      v
-             Data Quality Checks
-                      |
-                      v
-                SQL Database
-                      |
-            +---------+---------+
-            |                   |
-            v                   v
-     EDA / Analysis     Streamlit Dashboard
+```mermaid
+flowchart TD
+    A[NASA APIs] --> B[API ingestion]
+    B --> C[Raw JSON storage]
+    C --> D[Normalization and data cleaning]
+    D --> E[Validated datasets]
+    E --> F[(PostgreSQL)]
+    F --> G[SQL and EDA]
+    F --> H[Streamlit dashboard]
+    G -. informs analysis and charts .-> H
+    I[Airflow orchestration] -. coordinates pipeline tasks .-> B
+    I -. coordinates pipeline tasks .-> F
+    J[Docker / Docker Compose] -. runtime environment .-> I
 ```
 
-**Apache Airflow** will orchestrate the data ingestion, processing, validation, and loading tasks.
+| Stage | Summary |
+| --- | --- |
+| Extract | Query NASA APIs, handle pagination and retries, and save source responses. |
+| Transform | Flatten nested JSON, standardize fields, and create consistent records. |
+| Validate & clean | Check data quality, handle missing values, and remove duplicate image records. |
+| Load | Prepare and load structured datasets into PostgreSQL. |
+| Orchestrate | Coordinate pipeline execution using Airflow and containerized services. |
+| Analyze & visualize | Explore the data using SQL/EDA and present insights in Streamlit. |
 
-**Docker** will provide a reproducible runtime environment for the application and pipeline components.
+Airflow coordinates the relevant processing stages; it is not a data transformation that runs after the dashboard. The diagram represents the overall system architecture, not a claim that every integration path has been independently tested.
 
-## 5. Technology Stack
+## Data coverage
 
-| Category | Technology | Purpose |
-|---|---|---|
-| Programming | Python 3.11 | Data ingestion and processing |
-| API Integration | Requests | Retrieve NASA data |
-| Data Processing | Pandas | Clean and transform data |
-| Database | SQL (database engine TBD) | Store and query structured records |
-| Orchestration | Apache Airflow | Manage DAG tasks and dependencies |
-| Infrastructure | Docker / Docker Compose | Reproducible execution |
-| Environment Management | Conda | Local development environment |
-| EDA | Jupyter Notebook | Data exploration |
-| Visualization | Plotly | Interactive charts |
-| Dashboard | Streamlit | Interactive user interface |
-| Testing | Pytest | Automated validation |
-| Version Control | Git / GitHub | Collaboration and source control |
+The Image & Video Library collection covers nine search topics: **Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune, and Galaxy**.
 
-## 6. Repository Structure
+**Collection update:** Earth and Mars have since been extended beyond the earlier 100-page collection cap, and the team reports that both searches have now been fully fetched. Consequently, the earlier **32,695 collected records / 31,525 unique images** describe a previous processing run, not the current full dataset. Updated collection totals, deduplicated counts, and quality metrics should be taken from the latest generated reports after reprocessing.
+
+The earlier search snapshot reported **80,811 combined results** across nine topic queries. This is a sum of keyword-search hits, not a count of unique NASA images; searches can overlap and NASA's reported totals can change. The team should verify the latest per-topic counts against the saved raw files and API responses before reporting final statistics.
+
+**Interpretation note:** Keyword matches do not always indicate a planet as a scientific subject (for example, “Mars” can refer to a place and “Saturn” to a rocket). Counts from keyword searches should not be presented as unbiased measures of NASA exploration activity.
+
+## Dashboard and EDA
+
+The Streamlit dashboard (`python -m streamlit run dashboard/app.py`) reads PostgreSQL through read-only, parameterized queries in `dashboard/data_access.py`:
+
+- **Home:** archive totals and links to each page.
+- **Data Insights:** three data stories computed live from the database.
+  1. *Behind the 2014 Peak:* which centers and documented missions are reflected in the archive's busiest year.
+  2. *Beyond Planet Photos:* how KSC, JPL, and JSC records differ, based on explicit title rules.
+  3. *Missions, Sources & Locations:* the most-mentioned missions plus grouped Credit and Location metadata.
+- **Planet Gallery:** curated planet and space imagery for discovery.
+- **Archive Search:** comprehensive retrieval by text, topic, center, and year.
+  - The year list starts in 1958 (NASA's founding year) and shows only years that have matching records.
+  - The *Historical Archive* option reaches every stored date, including a small number of earlier records such as NACA-era photographs.
+
+`notebooks/eda.ipynb` contains the full analysis behind the three insights, plus supplementary data-quality checks and sources. The text rules shared by the notebook and the dashboard live in `dashboard/analysis_rules.py`. Exported charts are saved in `assets/eda/`.
+
+## Technology stack
+
+| Area | Tools |
+| --- | --- |
+| Programming and data processing | Python, Requests, Pandas |
+| Data formats | JSON, JSONL |
+| Database and querying | PostgreSQL, SQL |
+| Orchestration and infrastructure | Apache Airflow, Docker, Docker Compose |
+| Analysis and visualization | Jupyter, Plotly, Streamlit |
+| Development and testing | Git, GitHub, Conda, Pytest |
+
+## Getting started
+
+### Local setup
+
+From the repository root:
+
+```bash
+git clone https://github.com/nasa-space-explorer-team/400_Data-engineering_project.git
+cd 400_Data-engineering_project
+
+conda env create -f environment.yml
+conda activate nasa-space-explorer
+python -m pip install -r requirements.txt
+
+cp .env.example .env
+# Add local configuration values to .env; never commit real credentials.
+```
+
+Some features require access to a configured PostgreSQL instance, container services, or application secrets. Consult the relevant service configuration in the repository.
+
+### Run local data processing
+
+```bash
+# Collect NASA Image Library metadata
+python -m src.apis.collect_planets
+
+# Normalize, inspect, and export the collected metadata
+python -m src.processing.process_nasa_data
+python -m src.processing.data_quality_report
+python -m src.processing.export_clean_data
+
+# Run project tests
+python -m pytest tests/ -v
+```
+
+**Before recollecting:** Check the collector's current page limit, resume behavior, and configuration. These commands run the processing steps on their own; to run the complete Airflow/PostgreSQL/Streamlit stack, use Docker Compose below.
+
+### Run the full stack with Docker Compose
+
+With [Docker Desktop](https://docs.docker.com/get-docker/) running, one command starts PostgreSQL, Airflow, and the Streamlit dashboard. No `.env` is needed; the defaults work out of the box.
+
+```bash
+docker compose up --build
+```
+
+| Service | URL | Notes |
+| --- | --- | --- |
+| Airflow | http://localhost:8080 | Log in with `admin` / `admin`; the `nasa_pipeline` DAG runs `@daily` and can be triggered manually |
+| Dashboard | http://localhost:8501 | Reads the local PostgreSQL database |
+| PostgreSQL | `localhost:5433` | User, password and database are all `nasa`; tables are created from `sql/schema.sql` |
+
+The first DAG run backfills APOD and searches the nine topics (about 5 minutes); later runs fetch only new data. Compose always uses its own local database, never the cloud database in `.env`. Stop the stack with `docker compose stop`. See [docs/DAG.md](docs/DAG.md) for the DAG's tasks, settings, and tests.
+
+## Repository structure
 
 ```text
 400_Data-engineering_project/
-|
-|-- README.md
-|-- .gitignore
-|-- .dockerignore
-|-- .env.example
-|-- environment.yml
-|-- requirements.txt
-|-- requirements-airflow.txt
-|-- Dockerfile
-|-- docker-compose.yml
-|
-|-- src/
-|   |-- __init__.py
-|   |-- apis/
-|   |   |-- __init__.py
-|   |   |-- apod_client.py
-|   |   `-- image_library_client.py
-|   |
-|   |-- processing/
-|   |   |-- __init__.py
-|   |   |-- normalize.py
-|   |   `-- validate.py
-|   |
-|   |-- database/
-|   |   |-- __init__.py
-|   |   |-- db.py
-|   |   |-- load_data.py
-|   |   `-- queries.py
-|   |
-|   `-- pipeline/
-|       |-- __init__.py
-|       `-- run_log.py
-|
-|-- dags/
-|   `-- nasa_pipeline.py
-|
-|-- sql/
-|   `-- schema.sql
-|
-|-- notebooks/
-|   |-- 01_data_profiling.ipynb
-|   `-- 02_exploratory_analysis.ipynb
-|
-|-- app.py
-|-- pages/
-|   |-- 01_APOD.py
-|   `-- 02_Explore_Images.py
-|
-|-- data/
-|   |-- raw/
-|   `-- processed/
-|
-|-- tests/
-|   |-- fixtures/
-|   |-- test_api.py
-|   |-- test_processing.py
-|   |-- test_database.py
-|   `-- test_pipeline.py
-|
-|-- docs/
-|   |-- architecture.md
-|   `-- project_status.md
-|
-`-- deck/
-    `-- README.md
+├── src/
+│   ├── apis/           # NASA API clients and collection utilities
+│   ├── processing/     # Normalization, validation, quality reports, exports
+│   ├── database/       # Database-related Python modules
+│   └── pipeline/       # Pipeline integration modules
+├── dags/               # Apache Airflow workflows
+├── sql/                # Database schema and SQL queries
+├── notebooks/          # Exploratory data analysis
+├── dashboard/          # Streamlit application
+├── pages/              # Additional Streamlit pages, where used
+├── tests/              # Automated tests
+├── docs/               # Project documentation
+├── deck/               # Presentation materials
+├── data/               # Locally generated raw and processed data
+├── docker/             # Airflow and dashboard images, PostgreSQL init script
+├── docker-compose.yml  # Runs PostgreSQL + Airflow + dashboard together
+├── Dockerfile          # Container image configuration
+├── environment.yml     # Conda environment
+├── requirements.txt    # Python dependencies
+├── .env.example        # Example environment-variable configuration
+└── .gitignore          # Git exclusions
 ```
 
-This represents the target repository structure. Some files and components are still under development.
+Folder names indicate the intended module boundaries; the source code and configuration define the actual entry points and integrations.
 
-Local `.env` files, sensitive information, database files, and generated datasets should not be committed to the repository.
+## Data quality and considerations
 
-## 7. Installation & Environment Setup
+The processing workflow standardizes NASA metadata into consistent fields, including source identifiers, dates, media links, titles, descriptions, and optional attributes. Clean exports support unique image records and their relationships to multiple search topics.
 
-### Prerequisites
+Key considerations for downstream analysis include:
 
-- Git
-- Conda (Anaconda or Miniconda)
-- Docker Desktop
-- Python 3.11 (managed through Conda)
+- **Date plausibility:** A syntactically valid date may still be a future date. Investigate anomalous dates using the raw API metadata before correcting or excluding records.
+- **Source semantics:** APOD feature dates and Image Library creation dates represent different events.
+- **Duplicate records:** The same NASA image may appear in more than one keyword search; preserve image–topic relationships without double-counting unique images.
+- **Missing metadata:** Optional fields may be absent; downstream queries should account for null values.
+- **Coverage and reproducibility:** Re-run normalization, quality reporting, and clean export after changing the collection scope, and document the resulting data snapshot.
 
-### Step 1 — Clone the Repository
+The latest cleaned exports should be checked against the PostgreSQL loader and dashboard before publishing final statistics. A successful component test does not on its own establish a fully tested end-to-end pipeline.
 
-```bash
-git clone https://github.com/chirrene/400_Data-engineering_project.git
-cd 400_Data-engineering_project
-```
-
-### Step 2 — Create the Conda Environment
-
-```bash
-conda env create -f environment.yml
-conda activate nasa-space-explorer
-```
-
-### Step 3 — Install Python Dependencies
-
-```bash
-python -m pip install -r requirements.txt
-```
-
-### Step 4 — Configure Environment Variables
-
-Copy the example configuration:
-
-```bash
-cp .env.example .env
-```
-
-Update `.env` as needed for your local environment.
-
-**Never commit API keys, credentials, or other secrets to GitHub.**
-
-## 8. Docker Setup
-
-The repository includes a Dockerfile for building a consistent Python execution environment.
-
-### Build the Docker Image
-
-```bash
-docker build -t nasa-space-explorer .
-```
-
-### Run the Initial Container Test
-
-```bash
-docker run --rm nasa-space-explorer
-```
-
-Expected output for the initial Docker configuration:
-
-```text
-NASA Space Explorer container ready!
-```
-
-This confirms that the base container can run. It does not yet verify the complete NASA ingestion pipeline.
-
-Docker Compose and Airflow integration are under development.
-
-## 9. Data Pipeline & DAG
-
-The planned Apache Airflow DAG will coordinate the following tasks:
-
-1. Fetch APOD data.
-2. Fetch NASA Image and Video Library data.
-3. Normalize and clean API responses.
-4. Validate required fields and data quality.
-5. Load processed records into the SQL database.
-6. Log execution results and errors.
-
-The DAG will manage task dependencies and help ensure a repeatable execution workflow.
-
-**Current status:** In Development.
-
-## 10. SQL Database & Data Quality
-
-The project will store normalized NASA metadata in a relational database.
-
-Planned functionality includes:
-
-- Defining tables and primary keys.
-- Inserting and retrieving NASA records.
-- Preventing unwanted duplicate records.
-- Checking missing and invalid values.
-- Performing SQL queries for analysis.
-- Supporting data retrieval for the dashboard.
-
-The specific database engine and schema will be finalized during implementation.
-
-## 11. Exploratory Data Analysis (EDA)
-
-The project will include notebooks for profiling and exploring collected NASA data.
-
-Planned analyses include:
-
-- Dataset size and column types.
-- Missing-value distributions.
-- Duplicate-record analysis.
-- Media type distribution.
-- Historical record trends.
-- Frequently occurring topics and keywords.
-
-EDA results will help identify data quality issues and guide visualization design.
-
-## 12. Interactive Streamlit Dashboard
-
-The planned dashboard will enable users to explore NASA astronomy data through an interactive interface.
-
-### Planned Features
-
-**APOD Explorer**
-- Browse astronomy pictures and descriptions.
-- Filter by available publication dates.
-- View image and media metadata.
-
-**NASA Media Search**
-- Search NASA images by keyword.
-- Filter available results by media type.
-- Explore returned metadata.
-
-**Data Insights**
-- Visualize collected record counts.
-- Explore distributions and trends.
-- Display selected EDA findings.
-
-The dashboard will use processed data from the project pipeline and database.
-
-**Current status:** In Development.
-
-## 13. Testing
-
-Automated tests will be developed to verify:
-
-- API request handling.
-- JSON response parsing.
-- Data normalization.
-- Required-field validation.
-- Database operations.
-- Pipeline execution and error handling.
-
-The team will also perform end-to-end testing to confirm that the individual components work together.
-
-## 14. Team Responsibilities
-
-| Team Member | Primary Responsibilities |
-|---|---|
-| Irene | NASA API integration, data ingestion, normalization, GitHub management, project integration |
-| Lize | Database design, SQL queries, data loading, and data quality |
-| Andy | Apache Airflow DAG, Docker Compose, workflow automation, and execution logging |
-| Chloe | EDA visualizations, Streamlit application, and interactive dashboard |
-| All Members | Testing, documentation, integration, and final presentation |
-
-## 15. Development Status
+## Project status
 
 | Component | Status |
-|---|---|
-| GitHub Repository | Initial setup completed |
-| Conda Environment | Initial setup completed |
-| Docker Base Environment | Initial smoke test passed |
-| Environment Configuration | Initial setup completed |
-| NASA APOD API | In Development |
-| NASA Image & Video Library API | In Development |
-| Data Processing & Normalization | Planned |
-| SQL Database | Planned |
-| Airflow DAG | Planned |
-| EDA | Planned |
-| Streamlit Dashboard | Planned |
-| End-to-End Integration Testing | Planned |
+| --- | --- |
+| NASA API integration and data collection | Implemented; extended Earth/Mars collection reported complete |
+| Data normalization, validation, and clean export | Implemented; rerun/verify metrics against expanded data snapshot |
+| PostgreSQL database and SQL | Developed as a project workstream; verify current dataset integration |
+| Airflow and Docker | Implemented and tested: `docker compose up` runs the full stack; the DAG ran end to end in Docker (2,517 APOD posts, 1,697 images, logged in `pipeline_runs`) |
+| EDA and Streamlit dashboard | Developed; dashboard URL shared above |
+| Final end-to-end verification | Confirm latest data, database, automation, and deployment are consistent |
 
-Project status will be updated as components are implemented and verified.
+## Team responsibilities
 
-## 16. Project Deliverables
+| Team member | Primary responsibilities |
+| --- | --- |
+| Irene | API ingestion, data normalization and cleaning, data quality, GitHub coordination |
+| Lize | PostgreSQL database design, data loading, SQL queries, database quality checks |
+| Andy | Apache Airflow, Docker/Docker Compose, pipeline integration |
+| Chloe | Exploratory data analysis (EDA), analytical visualizations, Streamlit dashboard |
 
-The final project aims to provide:
+The team collaborates on integration, reviews, testing, documentation, and the final presentation.
 
-1. A documented GitHub repository.
-2. Working NASA API ingestion components.
-3. Data cleaning and validation functions.
-4. A SQL database with supporting queries.
-5. An executable DAG with defined task dependencies.
-6. A reproducible Docker-based runtime.
-7. Exploratory data analysis and visualizations.
-8. An interactive Streamlit dashboard.
-9. Automated tests and an end-to-end demonstration.
-10. A final project presentation.
+## Contributing and repository practices
 
-## 17. References
+Use `feature/*` branches for development, `develop` for integration, and `main` for stable releases. Submit changes through pull requests and follow the repository's current review and branch-protection rules.
 
-- NASA Open APIs: https://api.nasa.gov/
-- NASA APOD: https://science.nasa.gov/
-- NASA Image and Video Library: https://images.nasa.gov/
-- Apache Airflow: https://airflow.apache.org/
-- Docker: https://docs.docker.com/
-- Streamlit: https://docs.streamlit.io/
-- Plotly: https://plotly.com/python/
+**Do not commit** `.env`, passwords, API tokens, database credentials, bulk generated datasets, or Python cache files. Use `.env.example` for safe configuration templates. Share large data exports through an agreed data location or reproducible collection process.
 
----
+## Data sources and attribution
 
-**Northwestern University — MS in Machine Learning & Data Science**
+- [NASA Astronomy Picture of the Day](https://apod.nasa.gov/apod/)
+- [NASA Image & Video Library](https://images.nasa.gov/) · [API documentation](https://images.nasa.gov/docs/images.nasa.gov_api_docs.pdf)
+- [Apache Airflow](https://airflow.apache.org/) · [Docker](https://docs.docker.com/) · [Streamlit](https://docs.streamlit.io/)
 
-*NASA Space Explorer | Data Engineering Final Project*
+NASA and third-party media may carry different credit and reuse conditions. Preserve the original attribution metadata and check applicable image rights before redistribution.
+
