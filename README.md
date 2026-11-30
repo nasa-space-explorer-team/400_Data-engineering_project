@@ -126,7 +126,23 @@ python -m src.processing.export_clean_data
 python -m pytest tests/ -v
 ```
 
-**Before recollecting:** Check the collector's current page limit, resume behavior, and configuration. The commands show the local processing entry points and do not by themselves deploy the complete Airflow/PostgreSQL/Streamlit stack.
+**Before recollecting:** Check the collector's current page limit, resume behavior, and configuration. These commands run the processing steps on their own; to run the complete Airflow/PostgreSQL/Streamlit stack, use Docker Compose below.
+
+### Run the full stack with Docker Compose
+
+With [Docker Desktop](https://docs.docker.com/get-docker/) running, one command starts PostgreSQL, Airflow, and the Streamlit dashboard. No `.env` is needed; the defaults work out of the box.
+
+```bash
+docker compose up --build
+```
+
+| Service | URL | Notes |
+| --- | --- | --- |
+| Airflow | http://localhost:8080 | Log in with `admin` / `admin`; the `nasa_pipeline` DAG runs `@daily` and can be triggered manually |
+| Dashboard | http://localhost:8501 | Reads the local PostgreSQL database |
+| PostgreSQL | `localhost:5433` | User, password and database are all `nasa`; tables are created from `sql/schema.sql` |
+
+The first DAG run backfills APOD and searches the nine topics (about 5 minutes); later runs fetch only new data. Compose always uses its own local database, never the cloud database in `.env`. Stop the stack with `docker compose stop`. See [docs/DAG.md](docs/DAG.md) for the DAG's tasks, settings, and tests.
 
 ## Repository structure
 
@@ -146,6 +162,8 @@ python -m pytest tests/ -v
 ├── docs/               # Project documentation
 ├── deck/               # Presentation materials
 ├── data/               # Locally generated raw and processed data
+├── docker/             # Airflow and dashboard images, PostgreSQL init script
+├── docker-compose.yml  # Runs PostgreSQL + Airflow + dashboard together
 ├── Dockerfile          # Container image configuration
 ├── environment.yml     # Conda environment
 ├── requirements.txt    # Python dependencies
@@ -176,7 +194,7 @@ The latest cleaned exports should be checked against the PostgreSQL loader and d
 | NASA API integration and data collection | Implemented; extended Earth/Mars collection reported complete |
 | Data normalization, validation, and clean export | Implemented; rerun/verify metrics against expanded data snapshot |
 | PostgreSQL database and SQL | Developed as a project workstream; verify current dataset integration |
-| Airflow and Docker | Developed as a project workstream; verify the integrated scheduled run |
+| Airflow and Docker | Implemented and tested: `docker compose up` runs the full stack; the DAG ran end to end in Docker (2,517 APOD posts, 1,697 images, logged in `pipeline_runs`) |
 | EDA and Streamlit dashboard | Developed; dashboard URL shared above |
 | Final end-to-end verification | Confirm latest data, database, automation, and deployment are consistent |
 
