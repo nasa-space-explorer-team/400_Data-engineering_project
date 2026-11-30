@@ -784,6 +784,77 @@ def test_explore_date_range_mode_and_historical_archive():
     assert shows_count(app, scalar("SELECT COUNT(*) FROM nasa_records"))
 
 
+def fake_egg_record(nasa_id):
+    return {"source_id": nasa_id, "title": f"Title {nasa_id}",
+            "image_url": f"https://images-assets.nasa.gov/image/{nasa_id}/{nasa_id}~thumb.jpg",
+            "page_url": f"https://images.nasa.gov/details/{nasa_id}"}
+
+
+def test_easter_egg_cards_never_substitute_missing_photos():
+    from views import easter_egg
+
+    face = easter_egg.FACE_ON_MARS
+    full = {i: fake_egg_record(i) for i in ("PIA01141", "PIA03225")}
+    html, missing = easter_egg.story_card_html(face, full)
+    assert not missing and html.count("<img") == 2 and 'class="egg-photos n2"' in html
+    assert "https://images.nasa.gov/details/PIA01141" in html and "NASA/JPL/MSSS" in html
+
+    # The optional 1976 photo can be missing: the 2001 record still shows on its own.
+    html, missing = easter_egg.story_card_html(face, {"PIA03225": full["PIA03225"]})
+    assert missing == ["PIA01141"] and html.count("<img") == 1 and "PIA01141" not in html
+
+    # Without the featured record (or its image URL), the card says so and shows no picture.
+    broken = {"PIA01141": full["PIA01141"], "PIA03225": {**full["PIA03225"], "image_url": None}}
+    html, missing = easter_egg.story_card_html(face, broken)
+    assert "<img" not in html and easter_egg.missing_record_note("PIA03225") in html
+
+
+@needs_db
+def test_easter_egg_records_exist_with_matching_thumbnails():
+    from views import easter_egg
+
+    rows = data_access.get_images_by_id(easter_egg.NASA_IDS).set_index("source_id")
+    assert set(rows.index) == {"PIA01141", "PIA03225", "PIA18794"}
+    for nasa_id, row in rows.iterrows():
+        assert row["image_url"] == f"https://images-assets.nasa.gov/image/{nasa_id}/{nasa_id}~thumb.jpg"
+        assert row["page_url"] == f"https://images.nasa.gov/details/{nasa_id}"
+    assert rows.loc["PIA03225", "title"] == "Highest-Resolution View of Face"
+    assert rows.loc["PIA01141", "title"] == "Geologic Face on Mars Formation"
+    assert rows.loc["PIA18794", "title"] == "Smile, and the Universe Smiles With You"
+
+
+def egg_markdown(app):
+    return [b.value for b in app.markdown if "egg-photos" in b.value]
+
+
+@needs_db
+def test_easter_egg_sits_below_results_and_ignores_filters():
+    from views import easter_egg
+
+    app = run_view("explore")
+    assert not app.exception
+    expander = app.expander[-1]
+    assert expander.label == easter_egg.HEADING and not expander.proto.expanded
+    # It comes after the results and the "Page 1 of N" pagination label (elements are in page order).
+    blocks = [b.value for b in app.markdown]
+    page_label = next(i for i, v in enumerate(blocks) if "Page 1 of" in v)
+    teaser = next(i for i, v in enumerate(blocks) if "egg-teaser" in v)
+    assert page_label < teaser and all("egg-photos" not in v for v in blocks[:teaser])
+    cards = egg_markdown(app)
+    assert len(cards) == 2
+    assert "PIA01141" in cards[0] and "PIA03225" in cards[0] and "PIA18794" in cards[1]
+    assert "PIA03225/PIA03225~thumb.jpg" in cards[0] and "PIA18794/PIA18794~thumb.jpg" in cards[1]
+    assert "science.nasa.gov/photojournal/highest-resolution-view-of-face-on-mars/" in cards[0]
+    assert "science.nasa.gov/photojournal/smile-and-the-universe-smiles-with-you/" in cards[1]
+
+    # Same cards on page 2, after a search, and when nothing matches; filters stay as set.
+    next(b for b in app.button if b.label == "Next →").click().run()
+    assert app.session_state["explore_page_number"] == 2 and len(egg_markdown(app)) == 2
+    app.text_input(key="filter_search").set_value("zzzz-no-such-image-zzzz").run()
+    assert any(easter_egg.HEADING == e.label for e in app.expander) and len(egg_markdown(app)) == 2
+    assert app.text_input(key="filter_search").value == "zzzz-no-such-image-zzzz"
+
+
 def test_app_shows_friendly_error_when_database_is_down(monkeypatch):
     """A bad connection shows a clear message and never the connection string."""
     from streamlit.testing.v1 import AppTest
